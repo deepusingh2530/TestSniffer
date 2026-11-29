@@ -510,8 +510,7 @@ Playwright report, audit evidence, and TestSniffer run summaries on failure.
 [`.github/workflows/publish.yml`](.github/workflows/publish.yml). Before creating a release:
 
 1. Ensure the `@testsniffer` npm scope is owned by your npm account or organization.
-2. Choose a license and set it in every package manifest (currently `UNLICENSED`; the workflow
-   blocks public releases until this is changed).
+2. The packages are licensed under Apache License 2.0.
 3. Set the GitHub repository secret `NPM_TOKEN` to an npm automation token authorized to publish
    the scope. Do not commit the token.
 4. Set all package versions to the release version, push the changes, and publish a GitHub
@@ -564,4 +563,4 @@ runtime guards that throw `AssertionLockViolationError`.
 
 ## License
 
-UNLICENSED — set a license in each `package.json` before publishing publicly.
+Apache License 2.0 — see the [`LICENSE`](LICENSE) file.

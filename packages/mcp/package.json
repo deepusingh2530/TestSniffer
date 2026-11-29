@@ -2,7 +2,7 @@
   "name": "@testsniffer/mcp",
   "version": "0.1.0",
   "description": "Read-only MCP tools and a local dashboard for sanitized TestSniffer evidence",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "keywords": ["testsniffer", "mcp", "playwright", "test-results", "audit"],
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -20,7 +20,7 @@
     "testsniffer-mcp": "./dist/server.js",
     "testsniffer-dashboard": "./dist/dashboard.js"
   },
-  "files": ["dist", "README.md"],
+  "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": { "access": "public" },
   "scripts": {
     "build": "tsc -p tsconfig.json",

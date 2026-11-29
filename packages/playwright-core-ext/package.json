@@ -2,7 +2,7 @@
   "name": "@testsniffer/playwright-core-ext",
   "version": "0.1.0",
   "description": "Playwright extension layer: bounded accessibility/DOM snapshots, locator candidate synthesis with intent gating, and fail-closed candidate verification",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "keywords": ["testsniffer", "playwright", "self-healing", "locators", "accessibility"],
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -12,7 +12,7 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist", "README.md"],
+  "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": { "access": "public" },
   "scripts": {
     "build": "tsc -p tsconfig.json",

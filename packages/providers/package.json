@@ -2,7 +2,7 @@
   "name": "@testsniffer/providers",
   "version": "0.1.0",
   "description": "Pluggable TestSniffer healing providers: deterministic heuristic ranking and a fail-closed OpenAI-compatible LLM provider",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "keywords": ["testsniffer", "self-healing", "llm", "heuristics", "playwright"],
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -12,7 +12,7 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist", "README.md"],
+  "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": { "access": "public" },
   "scripts": {
     "build": "tsc -p tsconfig.json",
