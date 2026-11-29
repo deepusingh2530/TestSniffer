@@ -3,6 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { findEvent, readEvidence } from './evidence';
+import { createLocatorFixSuggestion } from './fix-suggestion';
 
 const server = new McpServer(
   { name: 'testsniffer', version: '0.1.0' },
@@ -95,6 +96,32 @@ server.registerTool(
       };
     }
     return { content: [{ type: 'text', text: JSON.stringify(event) }] };
+  }
+);
+
+server.registerTool(
+  'testsniffer_suggest_locator_fix',
+  {
+    title: 'Suggest a permanent locator fix',
+    description:
+      'Turn a verified healed event into a human-reviewed locator suggestion. This tool never edits source files; keep assertions unchanged and verify any manual fix with Playwright.',
+    inputSchema: { id: z.string().min(1).max(220) },
+    annotations: readOnlyAnnotations,
+  },
+  async ({ id }) => {
+    const suggestion = createLocatorFixSuggestion(findEvent(id));
+    if (!suggestion) {
+      return {
+        isError: true,
+        content: [
+          {
+            type: 'text',
+            text: 'No verified healed event with both original and accepted locators was found.',
+          },
+        ],
+      };
+    }
+    return { content: [{ type: 'text', text: JSON.stringify(suggestion) }] };
   }
 );
 

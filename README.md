@@ -1,22 +1,33 @@
 # TestSniffer
 
-**Governed Autonomous QA · Self-Healing Locators · Root-Cause Evidence · Release Confidence**
-Built natively on [Playwright](https://playwright.dev/) and [Playwright Test](https://playwright.dev/docs/test-intro), with [Trace Viewer](https://playwright.dev/trace-viewer) as the investigation surface.
+**Make Playwright suites resilient without making them less trustworthy.**
+
+TestSniffer is a safety-first self-healing and QA evidence layer for
+[Playwright Test](https://playwright.dev/docs/test-intro). It helps teams spend less time
+repairing brittle locators while preserving the signal that makes a test suite useful:
+ordinary Playwright actions run first, repairs are accepted only after verification, and
+assertions are never changed. Redacted, tamper-evident evidence makes every accepted or
+rejected repair reviewable by developers, QA, CI, and coding agents.
 
 > **Status:** v0.1.0 — five packages, end-to-end demo, unit-tested safety invariants, CI-ready.
 > **Design deep-dive:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · **Contribution rules:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
+
+![TestSniffer dashboard showing Playwright run outcomes, audit integrity, and a verified locator repair](docs/images/testsniffer-dashboard.png)
+
+*The local dashboard brings test results and verified healing evidence together; raw DOM snapshots are intentionally excluded.*
 
 ---
 
 ## 1. What TestSniffer is
 
-Enterprise test suites rot. A developer renames a button, and dozens of tests die on
-`Timeout 5000ms exceeded` — or worse, a brittle positional selector keeps *passing* against
-the wrong element. Teams respond by loosening assertions and inflating timeouts until the
-suite is green and meaningless.
+When an application changes, locator drift can turn a small UI refactor into hours of test
+maintenance. The risky shortcut is to loosen assertions or increase timeouts until CI is green,
+even when the suite no longer checks the right behavior.
 
-TestSniffer takes the opposite approach. It lets tests **repair how they find elements** —
-and *nothing else*:
+TestSniffer takes the opposite approach: it can repair **how a wrapped action finds an
+element**, but never what the test expects. The normal Playwright action is always tried first;
+only a failed locator can enter the bounded verification flow. If a replacement is ambiguous
+or cannot be proven, the test stays failed and the evidence explains why.
 
 | | |
 |---|---|
@@ -304,6 +315,11 @@ export default defineConfig({
 Summaries are written to `.testsniffer/results/`; MCP server setup for Claude Code and Cursor,
 available evidence tools, and the local dashboard are documented in
 [`packages/mcp/README.md`](packages/mcp/README.md).
+
+Run `npx testsniffer-doctor` from your project for a first-run preflight of dependencies,
+configuration, reporter setup, and local evidence. Use `--json` for CI integrations or
+`--github-actions` for GitHub Actions annotations. Agents can request a human-reviewed
+permanent locator suggestion from a verified heal; TestSniffer never applies it automatically.
 
 ---
 
