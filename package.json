@@ -1,0 +1,27 @@
+{
+  "name": "testsniffer",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Governed Autonomous QA, Self-Healing Locator, Root-Cause Triage & Release Confidence Platform built on Playwright",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "build": "pnpm -r --filter \"./packages/**\" build",
+    "typecheck": "pnpm -r --filter \"./packages/**\" typecheck",
+    "test:unit": "node --test tests/",
+    "demo": "pnpm --filter testsniffer-demo test",
+    "demo:heal": "pnpm --filter testsniffer-demo test tests/healing.spec.ts",
+    "audit:verify": "node scripts/verify-audit.mjs examples/demo/.testsniffer/audit",
+    "security:scan": "node scripts/scan-secrets.mjs",
+    "check": "pnpm typecheck && pnpm test:unit && pnpm security:scan",
+    "clean": "rm -rf examples/demo/.testsniffer examples/demo/test-results examples/demo/playwright-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "^20.17.0",
+    "typescript": "^5.7.2"
+  }
+}

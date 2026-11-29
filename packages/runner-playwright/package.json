@@ -1,0 +1,34 @@
+{
+  "name": "@testsniffer/runner-playwright",
+  "version": "0.1.0",
+  "description": "Drop-in Playwright Test runner with TestSniffer fixtures: fast-path-first guarded locators, bounded self-healing, per-test budgets, and hash-chained audit records",
+  "license": "UNLICENSED",
+  "keywords": ["testsniffer", "playwright", "playwright-test", "self-healing", "qa"],
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "publishConfig": { "access": "public" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "pnpm run build"
+  },
+  "dependencies": {
+    "@testsniffer/core": "workspace:*",
+    "@testsniffer/playwright-core-ext": "workspace:*",
+    "@testsniffer/providers": "workspace:*"
+  },
+  "peerDependencies": {
+    "@playwright/test": "^1.60.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "tokan": {
+      "command": "python",
+      "args": [
+        "-m",
+        "tokan.mcp"
+      ],
+      "url": "http://127.0.0.1:4040/v1/mcp",
+      "env": {}
+    }
+  }
+}

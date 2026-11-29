@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TestSniffer Demo — Sign in</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 22rem; margin: 4rem auto; }
+    label { display: block; margin-top: 0.75rem; }
+    input { width: 100%; padding: 0.4rem; }
+    button { margin-top: 1rem; padding: 0.5rem 1rem; }
+    [role="alert"] { color: #b00020; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sign in</h1>
+    <form id="loginForm" novalidate>
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" autocomplete="username">
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password">
+
+      <button id="signIn" type="submit">Sign in</button>
+      <p id="error" role="alert" hidden>Username and password are required</p>
+    </form>
+  </main>
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', function (event) {
+      event.preventDefault();
+      var username = document.getElementById('username').value;
+      var password = document.getElementById('password').value;
+      if (!username || !password) {
+        document.getElementById('error').hidden = false;
+        return;
+      }
+      sessionStorage.setItem('demo_session', 'demo-only-value');
+      window.location.href = 'dashboard.html';
+    });
+  </script>
+</body>
+</html>

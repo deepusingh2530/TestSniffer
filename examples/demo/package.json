@@ -1,0 +1,19 @@
+{
+  "name": "testsniffer-demo",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "test": "playwright test",
+    "test:fast": "playwright test tests/fast-path.spec.ts",
+    "test:heal": "playwright test tests/healing.spec.ts",
+    "report": "playwright show-report"
+  },
+  "dependencies": {
+    "@testsniffer/runner-playwright": "workspace:*",
+    "@testsniffer/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "typescript": "^5.7.2"
+  }
+}
