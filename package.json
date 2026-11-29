@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Governed Autonomous QA, Self-Healing Locator, Root-Cause Triage & Release Confidence Platform built on Playwright",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "engines": {
     "node": ">=20"
   },

@@ -2,7 +2,7 @@
   "name": "@testsniffer/core",
   "version": "0.1.0",
   "description": "TestSniffer core: fail-closed configuration, zero-trust redaction engine, hash-chained audit log, and assertion-lock guardrails",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "keywords": ["testsniffer", "testing", "qa", "audit", "redaction", "governance"],
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -12,7 +12,7 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist", "README.md"],
+  "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": { "access": "public" },
   "scripts": {
     "build": "tsc -p tsconfig.json",
