@@ -56,3 +56,11 @@ jobs:
           name: audit-records
           path: examples/demo/.testsniffer/audit/
           retention-days: 7
+
+      - name: Upload TestSniffer run summaries on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testsniffer-run-results
+          path: examples/demo/.testsniffer/results/
+          retention-days: 7

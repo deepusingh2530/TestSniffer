@@ -97,6 +97,7 @@ export interface AuditRecord {
   prevHash: string;
   hash: string;
   /** HMAC-SHA256 over `hash` when an audit key is configured. */
+  signatureAlgorithm?: 'HMAC-SHA256';
   signature?: string;
 }
 

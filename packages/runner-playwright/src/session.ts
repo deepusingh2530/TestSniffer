@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import path from 'node:path';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import {
   AuditLog,
@@ -89,11 +90,22 @@ export class SnifferSession {
   }
 
   private recordAudit(kind: AuditKind, outcome: string, payload: Record<string, unknown>): AuditRecord {
-    const safePayload = this.redactor.redactValue(payload);
+    const safePayload = this.redactor.redactValue({ ...this.auditMetadata(), ...payload });
     guardHealPayload(safePayload);
     const rec = this.audit.append(kind, outcome, safePayload);
     this.records.push(rec);
     return rec;
+  }
+
+  private auditMetadata(): Record<string, unknown> {
+    const runId = process.env.TESTSNIFFER_RUN_ID;
+    return {
+      ...(runId ? { runId } : {}),
+      testId: this.testInfo.testId,
+      testFile: path.relative(this.testInfo.config.rootDir, this.testInfo.file),
+      project: this.testInfo.project.name,
+      retry: this.testInfo.retry,
+    };
   }
 
   /**

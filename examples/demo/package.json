@@ -13,6 +13,7 @@
     "@testsniffer/core": "workspace:*"
   },
   "devDependencies": {
+    "@testsniffer/mcp": "workspace:*",
     "@playwright/test": "1.65.1",
     "typescript": "^5.7.2"
   }

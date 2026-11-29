@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import fs from 'node:fs';
 import { AuditIntegrityError } from './errors';
 import type { AuditKind, AuditRecord } from './types';
@@ -72,13 +72,14 @@ export class AuditLog {
       outcome,
       payload: body,
       prevHash: this.prevHash,
+      ...(this.hmacKey ? { signatureAlgorithm: 'HMAC-SHA256' as const } : {}),
     };
     const hash = createHash('sha256').update(this.prevHash + canonicalJson(base)).digest('hex');
     const record: AuditRecord = {
       ...base,
       hash,
       ...(this.hmacKey
-        ? { signature: createHash('sha256').update(`${this.hmacKey}:${hash}`).digest('hex') }
+        ? { signature: createHmac('sha256', this.hmacKey).update(hash).digest('hex') }
         : {}),
     };
     fs.mkdirSync(this.opts.dir, { recursive: true });
@@ -115,8 +116,13 @@ export class AuditLog {
         });
       }
       if (hmacKey) {
-        const expectedSig = createHash('sha256').update(`${hmacKey}:${hash}`).digest('hex');
-        if (signature !== expectedSig) {
+        const expectedSig =
+          rec.signatureAlgorithm === 'HMAC-SHA256'
+            ? createHmac('sha256', hmacKey).update(hash).digest('hex')
+            : rec.signatureAlgorithm === undefined
+              ? createHash('sha256').update(`${hmacKey}:${hash}`).digest('hex')
+              : undefined;
+        if (!expectedSig || signature !== expectedSig) {
           throw new AuditIntegrityError('Signature mismatch', { filePath, seq: rec.seq });
         }
       }

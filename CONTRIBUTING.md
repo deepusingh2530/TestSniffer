@@ -26,11 +26,12 @@ pnpm test:unit     # core safety tests (redaction, audit chain, assertion-lock, 
 pnpm security:scan # reject common credentials and private keys
 pnpm demo          # end-to-end: fast path, self-healing, fail-closed
 pnpm audit:verify  # recompute audit hash chains
+pnpm dashboard     # local read-only evidence UI
 ```
 
 ## Making changes
 
-- TypeScript strict; all four packages must pass `pnpm typecheck` and `pnpm build`.
+- TypeScript strict; all five packages must pass `pnpm typecheck` and `pnpm build`.
 - The in-page snapshot extractor (`snapshot.ts → extractInPage`) must stay
   **fully self-contained** — Playwright stringifies it into the browser, so
   module-scope references break it silently.

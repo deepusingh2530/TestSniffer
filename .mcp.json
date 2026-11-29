@@ -9,5 +9,15 @@
       "url": "http://127.0.0.1:4040/v1/mcp",
       "env": {}
     }
+  },
+  "mcpServers": {
+    "testsniffer": {
+      "command": "node",
+      "args": ["scripts/start-mcp.mjs"],
+      "env": {
+        "TESTSNIFFER_AUDIT_DIR": "examples/demo/.testsniffer/audit",
+        "TESTSNIFFER_RESULTS_DIR": "examples/demo/.testsniffer/results"
+      }
+    }
   }
 }

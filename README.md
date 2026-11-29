@@ -3,7 +3,7 @@
 **Governed Autonomous QA · Self-Healing Locators · Root-Cause Evidence · Release Confidence**
 Built natively on [Playwright](https://playwright.dev/) and [Playwright Test](https://playwright.dev/docs/test-intro), with [Trace Viewer](https://playwright.dev/trace-viewer) as the investigation surface.
 
-> **Status:** v0.1.0 — foundation complete: 4 packages, end-to-end demo, unit-tested safety invariants, CI-ready.
+> **Status:** v0.1.0 — five packages, end-to-end demo, unit-tested safety invariants, CI-ready.
 > **Design deep-dive:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · **Contribution rules:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
 ---
@@ -114,7 +114,8 @@ TestSniffer/
 │   ├── core/                    @testsniffer/core               config · redaction · audit chain · guardrails
 │   ├── playwright-core-ext/     @testsniffer/playwright-core-ext  snapshots · synthesis + intent gate · verification
 │   ├── providers/               @testsniffer/providers          healing providers: heuristic + LLM (pluggable)
-│   └── runner-playwright/       @testsniffer/runner-playwright  test/expect fixtures · SnifferSession · guarded locator
+│   ├── runner-playwright/       @testsniffer/runner-playwright  test/expect fixtures · SnifferSession · guarded locator
+│   └── mcp/                     @testsniffer/mcp                read-only agent tools · local evidence dashboard
 ├── examples/demo/               5-minute demo app + 3 proving tests
 ├── tests/unit.test.mjs          safety-invariant unit tests
 ├── scripts/verify-audit.mjs     tamper-detection CLI (CI gate)
@@ -125,6 +126,21 @@ TestSniffer/
 ```
 
 Dependency direction: `runner-playwright → providers → playwright-core-ext → core`.
+
+### Agentic workflow (Claude Code / Cursor)
+
+TestSniffer remains a Playwright runtime first. Its optional, read-only MCP lets coding agents
+inspect verified healing evidence and ordinary Playwright run summaries while diagnosing test
+failures; the agent proposes a source fix, and a developer reviews it. The MCP cannot run
+browser actions or modify files. The local dashboard makes the same evidence easier for
+developers to scan. Neither surface sends data to a hosted TestSniffer service.
+
+For a project with the MCP installed, add `testsniffer-mcp` to the client's MCP configuration.
+Example configs for Claude Code and Cursor are included in this repository. Add
+`@testsniffer/mcp/reporter` to the Playwright reporter list to persist ordinary pass/fail
+outcomes alongside the existing healing audit. See [`packages/mcp/README.md`](packages/mcp/README.md)
+for setup and tool details. The repository MCP launcher builds the MCP and its dependencies
+on first use when compiled output is missing.
 
 ---
 
@@ -377,6 +393,9 @@ export class MyProvider implements HealingProvider {
 | `TESTSNIFFER_CONFIG` | Inline JSON **or** file path with overrides (invalid ⇒ throws). |
 | `TESTSNIFFER_LLM_API_KEY` | Enables the LLM provider. |
 | `TESTSNIFFER_AUDIT_HMAC_KEY` | Signs audit records (HMAC-SHA256 over the record hash). |
+| `TESTSNIFFER_RESULTS_DIR` | Optional reporter/MCP path for Playwright run summaries, inside the project root. |
+| `TESTSNIFFER_AUDIT_DIR` | Optional MCP path for audit logs, inside the server's project root. |
+| `TESTSNIFFER_UI_PORT` | Local dashboard port (default `4179`). |
 
 ---
 
@@ -474,24 +493,31 @@ hash. With `audit.requiredSignature: true`, records also must carry a valid HMAC
 ## 10. Development, CI & release
 
 ```bash
-pnpm typecheck     # strict TS across 4 packages
+pnpm typecheck     # strict TS across 5 packages
 pnpm build         # emit dist/ (JS + .d.ts + sourcemaps)
 pnpm test:unit     # node:test safety invariants
 pnpm demo          # end-to-end proof (Chromium)
 pnpm audit:verify  # tamper detection
+pnpm --silent mcp  # stdio MCP server for Claude Code / compatible clients
+pnpm dashboard     # local evidence UI at 127.0.0.1:4179
 pnpm clean         # remove demo artifacts & audit files
 ```
 
-**CI** (`.github/workflows/ci.yml`) runs exactly that chain on every push/PR and uploads the
-Playwright report + audit evidence on failure.
+**CI** (`.github/workflows/ci.yml`) runs the verification chain on every push/PR and uploads the
+Playwright report, audit evidence, and TestSniffer run summaries on failure.
 
-**Publishing** (packages are publish-ready: `files`, `exports`, `prepublishOnly`):
+**Publishing** is automated from GitHub Releases by
+[`.github/workflows/publish.yml`](.github/workflows/publish.yml). Before creating a release:
 
-```bash
-# 1. choose & own an npm scope (rename @testsniffer/* if needed)
-# 2. set a license field in each package.json (currently UNLICENSED)
-pnpm publish -r     # replaces workspace:* with real versions automatically
-```
+1. Ensure the `@testsniffer` npm scope is owned by your npm account or organization.
+2. Choose a license and set it in every package manifest (currently `UNLICENSED`; the workflow
+   blocks public releases until this is changed).
+3. Set the GitHub repository secret `NPM_TOKEN` to an npm automation token authorized to publish
+   the scope. Do not commit the token.
+4. Set all package versions to the release version, push the changes, and publish a GitHub
+   Release with a matching `vX.Y.Z` tag. The workflow builds, checks, scans, and publishes the
+   workspace packages in dependency order; internal `workspace:*` dependencies are rewritten
+   to their published versions.
 
 ---
 

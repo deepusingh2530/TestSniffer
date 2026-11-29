@@ -3,18 +3,21 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createHash, createHmac } from 'node:crypto';
 
 import {
   createRedactor,
   RedactionError,
   loadConfig,
   AuditLog,
+  canonicalJson,
   guardHealPayload,
   guardTimeoutOptions,
   AssertionLockViolationError,
   SnifferError,
 } from '../packages/core/dist/index.js';
 import { gateByIntent, synthesize } from '../packages/playwright-core-ext/dist/index.js';
+import { readEvidence } from '../packages/mcp/dist/index.js';
 
 const cfg = loadConfig();
 
@@ -83,6 +86,152 @@ test('audit chain verifies and detects tampering', () => {
   fs.writeFileSync(file, lines.join('\n'));
   assert.throws(() => AuditLog.verifyChain(file, 'k'));
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('audit signatures use HMAC-SHA256 and legacy signatures remain verifiable', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sniffer-hmac-'));
+  const key = 'audit-test-key';
+  const modernPath = path.join(dir, 'modern.jsonl');
+  const log = new AuditLog({ dir, file: 'modern.jsonl', hmacKey: key });
+  const record = log.append('locator_heal', 'healed', { test: 'example' });
+  assert.equal(record.signatureAlgorithm, 'HMAC-SHA256');
+  assert.equal(record.signature, createHmac('sha256', key).update(record.hash).digest('hex'));
+  assert.doesNotThrow(() => AuditLog.verifyChain(modernPath, key));
+
+  const legacyPath = path.join(dir, 'legacy.jsonl');
+  const prevHash = '0'.repeat(64);
+  const base = {
+    seq: 1,
+    timestamp: new Date().toISOString(),
+    kind: 'locator_heal',
+    tenantId: 'default',
+    actor: 'testsniffer',
+    outcome: 'healed',
+    payload: {},
+    prevHash,
+  };
+  const hash = createHash('sha256').update(prevHash + canonicalJson(base)).digest('hex');
+  const signature = createHash('sha256').update(`${key}:${hash}`).digest('hex');
+  fs.writeFileSync(legacyPath, `${JSON.stringify({ ...base, hash, signature })}\n`);
+  assert.doesNotThrow(() => AuditLog.verifyChain(legacyPath, key));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('MCP evidence joins run results and audit events without returning snapshots', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sniffer-evidence-'));
+  const env = {
+    audit: process.env.TESTSNIFFER_AUDIT_DIR,
+    results: process.env.TESTSNIFFER_RESULTS_DIR,
+    key: process.env.TESTSNIFFER_AUDIT_HMAC_KEY,
+  };
+  delete process.env.TESTSNIFFER_AUDIT_DIR;
+  delete process.env.TESTSNIFFER_RESULTS_DIR;
+  delete process.env.TESTSNIFFER_AUDIT_HMAC_KEY;
+  try {
+    const auditDir = path.join(root, '.testsniffer', 'audit');
+    const resultsDir = path.join(root, '.testsniffer', 'results');
+    fs.mkdirSync(auditDir, { recursive: true });
+    fs.mkdirSync(resultsDir, { recursive: true });
+    const log = new AuditLog({ dir: auditDir, file: 'worker.jsonl' });
+    log.append('heal_rejected', 'heal-rejected-ambiguous', {
+      runId: 'run-1',
+      testId: 'test-1',
+      test: 'Login alice@example.com',
+      testFile: 'tests/login.spec.ts',
+      project: 'chromium',
+      retry: 0,
+      action: 'click',
+      originalSelector: 'getByTestId("old-submit")',
+      error: 'locator timed out',
+      snapshotHash: 'abc123',
+      snapshot: { value: 'snapshot-must-not-leave' },
+      failures: [{ engine: 'getByRole', args: ['button', { name: 'Submit' }], reason: 'ambiguous' }],
+    });
+    fs.writeFileSync(
+      path.join(resultsDir, 'run-run-1.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        runId: 'run-1',
+        startedAt: '2026-01-01T00:00:00.000Z',
+        endedAt: '2026-01-01T00:00:01.000Z',
+        status: 'failed',
+        durationMs: 1000,
+        tests: [
+          {
+            id: 'test-1',
+            title: 'Login alice@example.com',
+            file: 'tests/login.spec.ts',
+            project: 'chromium',
+            status: 'failed',
+            outcome: 'unexpected',
+            attemptStatus: 'failed',
+            expectedStatus: 'passed',
+            durationMs: 1000,
+            retry: 0,
+          },
+          {
+            id: 'expected-failure',
+            title: 'Expected failure',
+            file: 'tests/expected.spec.ts',
+            project: 'chromium',
+            status: 'passed',
+            outcome: 'expected',
+            attemptStatus: 'failed',
+            expectedStatus: 'failed',
+            durationMs: 50,
+            retry: 0,
+          },
+        ],
+      })
+    );
+
+    const result = readEvidence({ projectRoot: root });
+    assert.equal(result.integrity, 'verified');
+    assert.equal(result.totals.tests, 2);
+    assert.equal(result.totals.passed, 1);
+    assert.equal(result.totals.failed, 1);
+    assert.equal(result.totals.rejected, 1);
+    assert.equal(result.events[0].runId, 'run-1');
+    assert.equal(result.events[0].testId, 'test-1');
+    assert.equal(result.runs[0].testCount, 2);
+    const serialized = JSON.stringify(result);
+    assert.ok(!serialized.includes('snapshot-must-not-leave'));
+    assert.ok(!serialized.includes('alice@example.com'));
+  } finally {
+    if (env.audit === undefined) delete process.env.TESTSNIFFER_AUDIT_DIR;
+    else process.env.TESTSNIFFER_AUDIT_DIR = env.audit;
+    if (env.results === undefined) delete process.env.TESTSNIFFER_RESULTS_DIR;
+    else process.env.TESTSNIFFER_RESULTS_DIR = env.results;
+    if (env.key === undefined) delete process.env.TESTSNIFFER_AUDIT_HMAC_KEY;
+    else process.env.TESTSNIFFER_AUDIT_HMAC_KEY = env.key;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('MCP hides events from an invalid audit stream and rejects paths outside the project', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sniffer-invalid-evidence-'));
+  const prevAudit = process.env.TESTSNIFFER_AUDIT_DIR;
+  try {
+    delete process.env.TESTSNIFFER_AUDIT_DIR;
+    const auditDir = path.join(root, '.testsniffer', 'audit');
+    fs.mkdirSync(auditDir, { recursive: true });
+    const log = new AuditLog({ dir: auditDir, file: 'worker.jsonl' });
+    log.append('locator_heal', 'healed', { action: 'click' });
+    const file = path.join(auditDir, 'worker.jsonl');
+    const record = JSON.parse(fs.readFileSync(file, 'utf8'));
+    record.payload.action = 'tampered';
+    fs.writeFileSync(file, `${JSON.stringify(record)}\n`);
+    const result = readEvidence({ projectRoot: root });
+    assert.equal(result.integrity, 'invalid');
+    assert.equal(result.events.length, 0);
+
+    process.env.TESTSNIFFER_AUDIT_DIR = '../outside';
+    assert.throws(() => readEvidence({ projectRoot: root }), /inside the project root/);
+  } finally {
+    if (prevAudit === undefined) delete process.env.TESTSNIFFER_AUDIT_DIR;
+    else process.env.TESTSNIFFER_AUDIT_DIR = prevAudit;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('assertion-lock rejects forbidden heal payload keys', () => {

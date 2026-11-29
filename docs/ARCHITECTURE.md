@@ -28,6 +28,14 @@ runner-playwright ──► providers ──► playwright-core-ext ──► co
 - **`@testsniffer/runner-playwright`** — `test`/`expect` fixtures,
   `SnifferSession` (budgets, telemetry invariants, audit), `guardLocator`
   proxy (fast path first).
+- **`@testsniffer/mcp`** — a read-only stdio MCP server, a compact Playwright
+  run reporter, and a loopback-only local dashboard. It consumes verified,
+  sanitized evidence and never runs actions or edits tests.
+
+The MCP is an evidence interface, not an agent-controlled test runner. It
+returns compact, re-redacted results and omits raw snapshots. The reporter adds
+run/test identifiers so healing events can be connected to ordinary Playwright
+outcomes. Agents should use these tools for test triage, not routine coding.
 
 ## 2. The heal pipeline (exception path only)
 

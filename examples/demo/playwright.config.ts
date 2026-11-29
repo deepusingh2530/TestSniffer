@@ -6,7 +6,7 @@ export default defineConfig({
   expect: { timeout: 5_000 },
   fullyParallel: false,
   workers: 1,
-  reporter: [['list']],
+  reporter: [['list'], ['@testsniffer/mcp/reporter']],
   use: {
     headless: true,
     trace: 'retain-on-failure',
