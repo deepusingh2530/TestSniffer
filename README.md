@@ -175,7 +175,7 @@ Running 3 tests using 1 worker
 Then verify the evidence trail:
 
 ```bash
-pnpm test:unit      # 8 safety tests: redaction, audit tamper-detection, assertion-lock, intent gate
+pnpm test:unit      # safety tests: redaction, audit tamper-detection, assertion-lock, MCP boundaries
 pnpm audit:verify   # recomputes every audit hash chain → "OK"
 ```
 
@@ -185,18 +185,15 @@ pnpm audit:verify   # recomputes every audit hash chain → "OK"
 
 ### Step 1 — Install
 
-**Option A · from this repository (works today):**
+Install the published runner package and Playwright Test:
 
 ```bash
-# add the workspace to your project, or clone TestSniffer and link the packages
-pnpm add @testsniffer/runner-playwright @playwright/test
+npm install --save-dev @playwright/test @testsniffer/runner-playwright
+# or: pnpm add -D @playwright/test @testsniffer/runner-playwright
 ```
 
-> The packages are npm-publish-ready (`files`/`exports`/`prepublishOnly` configured).
-> Until published, consume them from a clone via `pnpm link` / `file:` / git dependencies,
-> or publish with `pnpm publish -r` (see §10). Requires Playwright `^1.60` (tested on 1.65.1).
-
-**Option B · run the included demo first** (§4) to see the behavior before integrating.
+Requires Node.js 20 or newer and Playwright Test 1.60 or newer. To try the included demo
+before integrating, follow §4.
 
 ### Step 2 — Swap one import
 
@@ -271,9 +268,42 @@ const config = loadConfig({ heal: { maxPerTest: 1 } });
 
 ### Step 5 — Run
 
-Exactly as before: `npx playwright test`, same reporters, same traces. When a locator drifts
-and is successfully repaired you'll see it in the audit log; when it can't be repaired you'll
-see *why* in the failure output.
+Run your existing suite as before:
+
+```bash
+npx playwright test
+```
+
+The happy path remains the original Playwright action. Healing is only attempted after a
+wrapped locator fails; verified outcomes are written to `.testsniffer/audit/`. A rejected
+repair keeps the test red and includes the reason in the failure output.
+
+### Optional — add run summaries and agent-facing evidence
+
+Install the MCP package to save sanitized Playwright run summaries and expose read-only
+evidence tools to coding agents:
+
+```bash
+npm install --save-dev @testsniffer/mcp
+# or: pnpm add -D @testsniffer/mcp
+```
+
+Keep your existing reporters and add the reporter entry to `playwright.config.ts`:
+
+```ts
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  reporter: [
+    ['list'],
+    ['@testsniffer/mcp/reporter'],
+  ],
+});
+```
+
+Summaries are written to `.testsniffer/results/`; MCP server setup for Claude Code and Cursor,
+available evidence tools, and the local dashboard are documented in
+[`packages/mcp/README.md`](packages/mcp/README.md).
 
 ---
 
