@@ -305,6 +305,11 @@ Summaries are written to `.testsniffer/results/`; MCP server setup for Claude Co
 available evidence tools, and the local dashboard are documented in
 [`packages/mcp/README.md`](packages/mcp/README.md).
 
+Run `npx testsniffer-doctor` from your project for a first-run preflight of dependencies,
+configuration, reporter setup, and local evidence. Use `--json` for CI integrations or
+`--github-actions` for GitHub Actions annotations. Agents can request a human-reviewed
+permanent locator suggestion from a verified heal; TestSniffer never applies it automatically.
+
 ---
 
 ## 6. API reference

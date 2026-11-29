@@ -18,6 +18,8 @@ import {
 } from '../packages/core/dist/index.js';
 import { gateByIntent, synthesize } from '../packages/playwright-core-ext/dist/index.js';
 import { readEvidence } from '../packages/mcp/dist/index.js';
+import { diagnose } from '../packages/mcp/dist/doctor.js';
+import { createLocatorFixSuggestion } from '../packages/mcp/dist/fix-suggestion.js';
 
 const cfg = loadConfig();
 
@@ -232,6 +234,73 @@ test('MCP hides events from an invalid audit stream and rejects paths outside th
     else process.env.TESTSNIFFER_AUDIT_DIR = prevAudit;
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('doctor preflight reports actionable checks without printing configuration values', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sniffer-doctor-'));
+  const previous = {
+    config: process.env.TESTSNIFFER_CONFIG,
+    audit: process.env.TESTSNIFFER_AUDIT_DIR,
+    results: process.env.TESTSNIFFER_RESULTS_DIR,
+  };
+  try {
+    fs.writeFileSync(
+      path.join(root, 'package.json'),
+      JSON.stringify({
+        devDependencies: {
+          '@playwright/test': '^1.60.0',
+          '@testsniffer/mcp': '^0.1.0',
+        },
+      })
+    );
+    fs.writeFileSync(
+      path.join(root, 'playwright.config.ts'),
+      `export default { reporter: [['@testsniffer/mcp/reporter']] };`
+    );
+    process.env.TESTSNIFFER_CONFIG = '{ invalid config never-print-this';
+    delete process.env.TESTSNIFFER_AUDIT_DIR;
+    delete process.env.TESTSNIFFER_RESULTS_DIR;
+
+    const report = diagnose(root);
+    const serialized = JSON.stringify(report);
+    assert.equal(report.status, 'needs_attention');
+    assert.ok(report.checks.some((check) => check.name === 'Run reporter' && check.status === 'pass'));
+    assert.ok(report.checks.some((check) => check.name === 'TestSniffer config' && check.status === 'fail'));
+    assert.ok(
+      report.checks.some((check) => check.name === '@testsniffer/runner-playwright' && check.status === 'fail')
+    );
+    assert.ok(!serialized.includes('never-print-this'));
+    assert.ok(!serialized.includes(root));
+  } finally {
+    if (previous.config === undefined) delete process.env.TESTSNIFFER_CONFIG;
+    else process.env.TESTSNIFFER_CONFIG = previous.config;
+    if (previous.audit === undefined) delete process.env.TESTSNIFFER_AUDIT_DIR;
+    else process.env.TESTSNIFFER_AUDIT_DIR = previous.audit;
+    if (previous.results === undefined) delete process.env.TESTSNIFFER_RESULTS_DIR;
+    else process.env.TESTSNIFFER_RESULTS_DIR = previous.results;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('locator fix suggestions are review-only and only come from healed events', () => {
+  const event = {
+    id: 'worker.jsonl#2',
+    timestamp: '2026-01-01T00:00:00.000Z',
+    kind: 'locator_heal',
+    outcome: 'healed',
+    testFile: 'tests/login.spec.ts',
+    test: 'login',
+    originalSelector: 'getByTestId("old-submit")',
+    acceptedLocator: '{"engine":"getByRole","args":["button",{"name":"Submit"}]}',
+    failures: [],
+    contentTrust: 'untrusted_test_artifact',
+  };
+  const suggestion = createLocatorFixSuggestion(event);
+  assert.equal(suggestion?.autoApply, false);
+  assert.equal(suggestion?.status, 'human_review_required');
+  assert.equal(suggestion?.testFile, 'tests/login.spec.ts');
+  assert.equal(createLocatorFixSuggestion({ ...event, outcome: 'heal-rejected' }), undefined);
+  assert.equal(createLocatorFixSuggestion({ ...event, acceptedLocator: undefined }), undefined);
 });
 
 test('assertion-lock rejects forbidden heal payload keys', () => {

@@ -18,7 +18,8 @@
   },
   "bin": {
     "testsniffer-mcp": "./dist/server.js",
-    "testsniffer-dashboard": "./dist/dashboard.js"
+    "testsniffer-dashboard": "./dist/dashboard.js",
+    "testsniffer-doctor": "./dist/doctor.js"
   },
   "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": { "access": "public" },
